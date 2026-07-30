@@ -22,88 +22,30 @@ st.set_page_config(
 
 @st.cache_data
 def load_data():
-    file_path = "data/Airbnb Berlin.csv"
+    file_path = "data/airbnb_berlin_cleaned.csv"
 
-    df = pd.read_csv(file_path, low_memory=False)
-
-    # Clean price
-    df["Price"] = (
-        df["Price"]
-        .astype(str)
-        .str.replace(r"[$€,]", "", regex=True)
-        .str.strip()
+    listings = pd.read_csv(
+        file_path,
+        low_memory=False
     )
 
-    df["Price"] = pd.to_numeric(
-        df["Price"],
-        errors="coerce"
-    )
-
-    # Convert date columns
     date_columns = [
         "Host Since",
         "First Review",
-        "Last Review",
-        "review_date"
+        "Last Review"
     ]
 
     for col in date_columns:
-        df[col] = pd.to_datetime(
-            df[col],
-            errors="coerce"
-        )
+        if col in listings.columns:
+            listings[col] = pd.to_datetime(
+                listings[col],
+                errors="coerce"
+            )
 
-    # Create listing-level dataset
-    listings = (
-        df.drop_duplicates(subset="Listing ID")
-        .copy()
-    )
-
-    # Remove rows missing essential values
-    listings = listings.dropna(
-        subset=[
-            "Price",
-            "Room Type",
-            "Property Type",
-            "Overall Rating",
-            "Bedrooms",
-            "Bathrooms",
-            "Latitude",
-            "Longitude"
-        ]
-    )
-
-    # Remove price outliers using IQR
-    q1 = listings["Price"].quantile(0.25)
-    q3 = listings["Price"].quantile(0.75)
-    iqr = q3 - q1
-
-    lower_limit = q1 - 1.5 * iqr
-    upper_limit = q3 + 1.5 * iqr
-
-    listings = listings[
-        listings["Price"].between(
-            lower_limit,
-            upper_limit
-        )
-    ].copy()
-
-    # Host experience
-    reference_date = listings[
-        "Last Review"
-    ].max()
-
-    listings["Host Experience (Years)"] = (
-        (
-            reference_date -
-            listings["Host Since"]
-        ).dt.days / 365.25
-    ).round(1)
-
-    return df, listings
+    return listings
 
 
-reviews_df, listings = load_data()
+listings = load_data()
 
 
 # ---------------------------------------------------------
